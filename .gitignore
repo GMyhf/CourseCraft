@@ -1,0 +1,24 @@
+# Local editor, OS and runtime files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+node_modules/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+
+# Exports and personal data
+*.schedule.json
+/CourseCraft-*.json
+/CourseCraft-*.csv
+/CourseCraft-*.png
+/CourseCraft.json
+/submission/
+*.zip
+*.rar
+*.bundle

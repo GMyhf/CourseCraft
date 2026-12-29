@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "CourseCraft · 课程测评定位",
+  "version": "1.0.0",
+  "description": "从选课优化器打开测评搜索时，按北大课号定位唯一的课程详情页。",
+  "permissions": ["storage"],
+  "content_scripts": [{
+    "matches": ["https://courses.pinzhixiaoyuan.com/search*"],
+    "js": ["lookup.js"],
+    "run_at": "document_idle"
+  }],
+  "action": {"default_popup": "links.html", "default_title": "已定位的课程链接"}
+}

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CourseCraft · 化院选课规划</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+  <div class="wrap head">
+    <div class="brand"><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#126553"/><g stroke="#fff" stroke-width="2.4" stroke-linejoin="round" fill="none"><path d="M9 13 18 8 27 13v10l-9 5-9-5zM9 13l9 5 9-5m-9 5v10"/></g><circle cx="27" cy="13" r="4" fill="#dcf588"/></svg>CourseCraft</div>
+    <nav><button data-page="schedule" class="active">课表规划</button><button data-page="catalog">课程库</button><button data-page="memory">课表记忆</button><button data-page="curriculum">培养方案</button></nav>
+    <button id="manage" class="outline"><i data-icon="folder"></i>数据管理</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro"><div><div class="context"><span id="school"></span><span class="tag" id="sample"></span></div>
+    <h1 id="pageTitle">我的课表</h1></div>
+    <div id="scheduleActions">
+      <div class="saveTools">
+        <button id="savedList" class="link"><i data-icon="folder"></i><span>课表备份</span><b title="旧版存档数" id="savedCount" hidden>0</b></button>
+        <button id="export" class="outline" title="导出课表 CSV 文件">导出 CSV</button>
+        <button id="saveImage" class="outline" title="将当前教学周的完整课表保存为 PNG"><i data-icon="download"></i>保存图片</button>
+        <button id="savePlan" class="outline" title="下载完整课表，包括待补选草稿">下载备份</button>
+      </div>
+      <div id="saveHint" role="status" hidden></div>
+    </div>
+  </div>
+  <div id="message" role="status" hidden></div>
+  <section id="schedule" class="layout">
+    <aside class="card">
+      <div class="row"><h2><i data-icon="adjust"></i>排课条件</h2><button class="link" id="reset">重置</button></div>
+      <div class="block">
+        <div class="row"><h3>本学期学分</h3><label class="small"><input type="checkbox" id="exact"> 精确学分</label></div>
+        <div class="values">
+          <label>最低<input id="min" type="number" step=".5" value="20"></label>
+          <label>目标<input id="target" type="number" step=".5" value="22"></label>
+          <label>最高<input id="max" type="number" step=".5" value="25"></label>
+        </div>
+        <button class="link small" data-page="curriculum" id="range"></button>
+      </div>
+      <div class="block">
+        <div class="row"><h3>本学期安排</h3><button class="link" id="termEdit">调整安排</button></div>
+        <button id="termSummary" aria-label="调整本学期安排"></button>
+      </div>
+      <div class="block">
+        <h3>时间偏好</h3>
+        <label class="pref"><i data-icon="sun"></i>减少早八<input id="early" class="switch" type="checkbox" checked></label>
+        <label class="pref"><i data-icon="moon"></i>减少晚课<input id="late" class="switch" type="checkbox" checked></label>
+        <label class="pref"><i data-icon="gap"></i>减少课间空档<input id="gaps" class="switch" type="checkbox" checked></label>
+        <label class="pref"><i data-icon="cup"></i>尽量空出周五下午<input id="friday" class="switch" type="checkbox" checked></label>
+        <button class="outline full" id="setBusy"><i data-icon="calendar"></i><span>设置禁排时段</span><b id="busyCount"></b></button>
+      </div>
+      <div class="block">
+        <div class="row"><h3>课程选择</h3><button class="link" data-page="catalog">编辑 ↗</button></div>
+        <p id="choices"></p>
+        <button id="discoverCourses" class="outline full"><i data-icon="books"></i><span id="discoverText">从课程库添加</span></button>
+        <div id="autumnTools">
+          <button class="outline full" id="matchAutumn">匹配 2026 秋季班次</button>
+          <label class="pref small">排除历史班次<input id="currentOnly" class="switch" type="checkbox"></label>
+        </div>
+        <button class="primary full" id="generate"><i data-icon="spark"></i>重新排课</button>
+      </div>
+    </aside>
+    <div class="right">
+      <div id="termBar" class="card">
+        <div><label for="studyTerm">记入学期</label><select id="studyTerm" aria-label="记入学期" title="仅选择保存位置。要切换课表，请打开课表记忆。"></select></div>
+        <button id="memoryState" class="link" title="查看该学期记忆"></button>
+        <button class="outline" id="manualAdd" data-open-manual>＋ 手动添加</button>
+        <button id="confirmSelection" class="primary"><i data-icon="check"></i>确定选课</button>
+      </div>
+      <div id="switchStatus" role="status" hidden></div>
+      <div id="manualStrip" class="card" hidden></div>
+      <div id="scheduleCard" class="card"></div>
+      <div id="details"></div>
+    </div>
+  </section>
+  <section id="catalog" hidden>
+    <div class="row flexible library-head">
+      <div class="tabs"><button id="browseAll" class="active">全部课程</button><button id="browseMine">我的候选</button></div>
+      <div class="row flexible"><button id="reviewManager" class="link">测评链接</button>
+        <button id="manualCatalog" class="primary" data-open-manual>＋ 手动添加</button>
+        <button id="useHistory" class="outline">试排 2025 秋季课表</button></div>
+    </div>
+    <div id="discovery" class="card padded">
+      <div class="row flexible">
+        <h2 id="catalogCount"></h2>
+        <input id="search" type="search" placeholder="搜索课名、课号、院系或教师" aria-label="搜索全部课程">
+      </div>
+      <p id="sourceNote"></p>
+      <div class="facets">
+        <select id="scope" aria-label="课程范围">
+          <option value="">全部分类</option><option value="manual">本学期手动添加</option><option value="reviewed">有测评直达链接</option><option value="unlinked">待补测评链接</option>
+          <option value="track">本方向培养方案</option><option value="required">本方向必修</option>
+          <option value="allChem">化院五个方向</option><option value="cat:专业选修">专业选修</option>
+          <option value="cat:自主选修">自主选修</option><option value="ai">人工智能方向分组</option>
+          <option value="ge">通识 · 全部系列</option><option value="core">通识核心课</option>
+          <option value="ge:I">Ⅰ 人类文明及其传统</option><option value="ge:II">Ⅱ 现代社会及其问题</option>
+          <option value="ge:III">Ⅲ 艺术与人文</option><option value="ge:IV">Ⅳ 数学、自然与技术</option>
+          <option value="kind:体育">体育</option><optgroup label="大学英语 · 课程级别">
+            <option value="kind:大学英语">大学英语 · 全部</option>
+            <option value="en:A">大学英语 · A 级</option><option value="en:B">大学英语 · B 级</option>
+            <option value="en:C">大学英语 · C 级</option><option value="en:C+">大学英语 · C+ 级</option>
+            <option value="en:Y">大学英语 · Y 级预备</option>
+          </optgroup>
+          <option value="kind:全校公选课">全校公选课</option><option value="kind:思想政治">思想政治</option>
+          <option value="archive">2025 秋季课表</option>
+        </select>
+        <select id="unitFilter" aria-label="开课单位"><option value="">全部开课单位</option></select>
+        <select id="creditFilter" aria-label="学分"><option value="">全部学分</option><option value="0">零学分</option><option value="1">1 学分</option><option value="2">2 学分</option><option value="3">3 学分</option><option value="4+">4 学分及以上</option></select>
+        <select id="dayFilter" aria-label="上课时间"><option value="">全部上课时间</option><option value="mooc">慕课</option></select>
+        <label><input type="checkbox" id="onlyTimed"> 有可试排班次</label>
+        <button class="link" id="resetSearch">清除筛选</button>
+      </div>
+      <div id="englishNote" hidden></div>
+      <div id="catalogAlert" role="status" hidden></div>
+      <div class="scroll"><table class="results"><thead><tr><th>课程与课号</th><th>开课单位</th><th>类别与要求</th><th>学分</th><th>教学班与时间</th><th>操作</th></tr></thead><tbody id="matches"></tbody></table></div>
+      <div class="row flexible pager"><span id="resultSize" aria-live="polite"></span><div><button class="outline" id="prev">上一页</button><span id="pageNo"></span><button class="outline" id="next">下一页</button></div></div>
+    </div>
+    <div id="myBasket" hidden>
+      <div class="card padded">
+      <div class="row flexible"><h2 id="libraryTitle">本学期开课</h2><input type="search" id="localSearch" placeholder="搜课名、课号、教师或慕课" aria-label="查找候选"></div>
+      <p>锁定后必须选入一个可行班次。排除后不再参与排课。确定选课后，培养方案将更新预计进度。</p>
+      <div class="scroll"><table><thead><tr><th>课程</th><th>类别</th><th>学分</th><th>教学班与时间</th><th>状态</th><th>个人选择</th></tr></thead><tbody id="courseList"></tbody></table></div>
+      <div class="actions"><button class="outline" id="changeData">编辑开课与已修记录</button><button class="primary" data-page="schedule">查看课表 →</button></div>
+    </div>
+    <div class="card padded"><h2>已修通过</h2><div class="chips" id="passed"></div></div>
+
+    </div>
+  </section>
+  <section id="memory" hidden>
+    <div class="card padded memoryHead">
+      <div class="row flexible"><h2 id="memorySummary">四年课表</h2>
+        <div class="row flexible"><button class="link" id="exportMemory">导出四年备份</button><button class="outline" id="importTerm">导入课表</button></div>
+      </div>
+      <p>每学期只保留一张课表。选中学期可查看、补录或修改，结课后可标记通过。记录保存在当前浏览器，换设备前请导出四年备份。</p>
+      <div id="termTiles"></div>
+    </div>
+    <div id="memoryAlert" role="status" hidden></div>
+    <div id="memoryDetail" class="card padded"></div>
+  </section>
+  <section id="curriculum" hidden>
+    <div class="card padded">
+      <div class="row flexible"><h2>北京大学 · 化学与分子工程学院</h2>
+        <select id="major" aria-label="专业方向"><option>化学</option><option value="化学（人工智能方向）">化学专业（人工智能方向）</option><option>材料化学</option><option>化学生物学</option><option>应用化学</option><option value="">自定义培养方案</option></select>
+      </div>
+      <div id="memoryProgress"></div>
+      <div id="degree"></div>
+      <div id="englishProgress"></div>
+      <div id="progress"></div>
+    </div>
+    <div class="columns">
+      <div class="card padded">
+        <div class="row flexible"><h2>个人学期计划与补充要求</h2><button class="link" id="termPlanEdit">调整安排</button></div>
+        <p>每行一条。下方为可编辑规则，示例的先修关系、学期最低学分和指定课程是个人计划。</p>
+        <textarea id="planInput" rows="8" aria-label="培养方案文本" spellcheck="false"></textarea>
+        <details><summary>可识别的其他句式</summary>
+          <p>本学期学分：20–25<br>本学期必修课程：01034310、01034322<br>毕业总学分至少 139 学分<br>毕业专业选修至少 18 学分<br>毕业必修课程：材料化学<br>普通物理（Ⅱ）的先修课程为普通物理（Ⅰ）</p>
+        </details>
+        <label class="pref">本学期须达到已建模的毕业要求<input id="finalTerm" class="switch" type="checkbox"></label>
+        <div id="planError" class="warning" role="alert" hidden></div>
+        <div class="actions"><button class="primary" id="applyPlan">解析并应用</button></div>
+      </div>
+      <div class="card padded">
+        <h2>教务规则与来源</h2><div id="sources"></div>
+        <div class="actions"><button class="outline" id="refresh"><i data-icon="refresh"></i>更新选课规定</button></div>
+        <p id="fetchStatus" role="status"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">CourseCraft · 本地课程规划工具<span>仅供规划参考，选课资格和开课安排以教务系统为准。</span></footer>
+<dialog id="dialog">
+  <div class="row"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭">×</button></div>
+  <div id="dialogContent"></div><div id="dialogError" class="warning" role="alert" hidden></div>
+  <div id="dialogActions" class="actions"></div>
+</dialog>
+<script src="data/policy.js"></script>
+<script src="data/curriculum.js"></script>
+<script src="src/timetable.js"></script>
+<script src="src/english.js"></script>
+<script src="src/rules.js"></script>
+<script src="src/solver.js"></script>
+<script src="data/catalog.js"></script>
+<script src="src/catalog.js"></script>
+<script src="data/demo.js"></script>
+<script src="src/sections.js"></script>
+<script src="src/plan-edit.js"></script>
+<script src="src/term-view.js"></script>
+<script src="data/reviews.js"></script>
+<script src="src/reviews.js"></script>
+<script src="src/reviews-view.js"></script>
+<script src="src/study-memory.js"></script>
+<script src="src/app.js"></script>
+<script src="src/plan-edit-view.js"></script>
+<script src="src/sections-view.js"></script>
+<script src="src/catalog-view.js"></script>
+<script src="src/saved-plans.js"></script>
+<script src="src/saved-view.js"></script>
+<script src="src/manual-view.js"></script>
+<script src="src/memory-view.js"></script>
+<script src="src/plan-image.js"></script>
+</body>
+</html>
